@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/splashRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050505">
+
+    <!-- Architectural background -->
+    <ImageView
+        android:id="@+id/splashBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/splash_background"
+        android:scaleType="centerCrop"
+        android:contentDescription="@null" />
+
+    <!-- Dark cinematic overlay -->
+    <View
+        android:id="@+id/darkOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#99000000" />
+
+    <!-- Center branding -->
+    <LinearLayout
+        android:id="@+id/brandingContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:alpha="0"
+        android:padding="16dp">
+
+        <!-- D logo -->
+        <TextView
+            android:id="@+id/logoD"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_marginBottom="18dp"
+            android:background="@drawable/splash_logo_background"
+            android:gravity="center"
+            android:text="D"
+            android:textColor="#050505"
+            android:textSize="42sp"
+            android:textStyle="bold" />
+
+        <!-- Design Home -->
+        <TextView
+            android:id="@+id/designHomeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Design Home"
+            android:textColor="#E2D5C4"
+            android:textSize="25sp"
+            android:fontFamily="sans"
+            android:letterSpacing="0.02"
+            android:textStyle="normal" />
+
+        <!-- WITH AI -->
+        <TextView
+            android:id="@+id/withAiText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:text="W I T H  A I"
+            android:textColor="#E2D5C4"
+            android:textSize="11sp"
+            android:letterSpacing="0.12"
+            android:fontFamily="sans"
+            android:textStyle="normal" />
+
+    </LinearLayout>
+
+</FrameLayout>

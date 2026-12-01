@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050505;color:#fff;font-family:Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+.glass{background:rgba(7,8,9,.68);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px}
+#identity{padding:11px 14px;border-radius:15px;min-width:210px;max-width:54%;overflow:hidden}
+#name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta{font-size:10px;color:#b8b8bd;margin-top:4px;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topActions{margin-left:auto;display:flex;gap:7px;pointer-events:auto}
+.uiBtn{border:1px solid rgba(255,255,255,.16);background:rgba(10,10,10,.65);color:#fff;border-radius:13px;min-width:42px;height:42px;padding:0 12px;font-weight:700;font-size:11px;letter-spacing:.7px}
+.uiBtn:active{transform:scale(.97);background:rgba(226,213,196,.18)}
+#hint{position:absolute;top:83px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:999px;font-size:9px;letter-spacing:1px;color:#d8d8dc;white-space:nowrap}
+#floorPanel{position:absolute;right:14px;top:76px;padding:8px;border-radius:14px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;max-height:50%;overflow:auto}
+.floorBtn{border:1px solid rgba(255,255,255,.12);background:transparent;color:#c7c7ca;border-radius:9px;height:32px;min-width:48px;font-size:9px;font-weight:700}
+.floorBtn.active{background:#e2d5c4;color:#080808;border-color:#e2d5c4}
+#roomCard{position:absolute;left:14px;bottom:132px;width:240px;padding:12px 14px;border-radius:15px;display:none}
+#roomTitle{font-size:13px;font-weight:700}
+#roomInfo{font-size:10px;color:#b5b5ba;margin-top:5px;line-height:1.45}
+#toast{position:absolute;left:50%;bottom:124px;transform:translateX(-50%) translateY(10px);opacity:0;padding:9px 13px;border-radius:999px;font-size:10px;color:#eee;transition:.2s;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);opacity:.75}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:rgba(255,255,255,.8)}
+#crosshair:before{width:12px;height:1px;top:5px;left:0}.crosshair:after{width:1px;height:12px;left:5px;top:0}
+#controls{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:space-between;align-items:end;padding:0 18px}
+#joystick,#lookPad{width:118px;height:118px;border-radius:50%;pointer-events:auto;position:relative}
+#joystick{border:1px solid rgba(255,255,255,.25);background:rgba(5,5,5,.34)}
+#joystick:before{content:"";position:absolute;inset:25px;border:1px solid rgba(255,255,255,.12);border-radius:50%}
+#stick{position:absolute;width:42px;height:42px;left:38px;top:38px;border-radius:50%;background:rgba(238,232,223,.92);box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none}
+#lookPad{border:1px solid rgba(255,255,255,.16);background:rgba(5,5,5,.24);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.65);font-size:9px;letter-spacing:1px}
+#bottomTools{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}
+#bottomTools .uiBtn{height:36px;min-width:70px;font-size:9px}
+#help{position:absolute;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#help.open{display:flex}
+#helpCard{width:min(420px,88%);padding:20px;border-radius:20px}
+#helpCard h2{margin:0 0 10px;font-size:18px}.helpLine{font-size:11px;color:#c2c2c6;line-height:1.65;margin:4px 0}.kbd{display:inline-block;padding:2px 6px;border:1px solid #555;border-radius:5px;color:#fff;background:#181818}
+@media(max-width:700px){#identity{max-width:58%;min-width:170px}.hintDesktop{display:none}#bottomTools .uiBtn{min-width:58px}.floorPanel{top:70px}.roomCard{width:210px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="topbar">
+    <div id="identity" class="glass"><div id="name">Dream Home</div><div id="meta">Virtual Home · Loading</div></div>
+    <div id="topActions"><button class="uiBtn" id="helpBtn">HELP</button><button class="uiBtn" id="exitBtn">EXIT</button></div>
+  </div>
+  <div id="hint" class="glass">EXPLORE YOUR HOME · WALK · LOOK · INTERACT</div>
+  <div id="floorPanel" class="glass"></div>
+  <div id="roomCard" class="glass"><div id="roomTitle">Room</div><div id="roomInfo"></div></div>
+  <div id="toast" class="glass"></div>
+  <div id="crosshair"></div>
+  <div id="controls">
+    <div id="joystick"><div id="stick"></div></div>
+    <div id="lookPad">LOOK AROUND</div>
+  </div>
+  <div id="bottomTools">
+    <button class="uiBtn" id="doorBtn">INTERACT</button>
+    <button class="uiBtn" id="homeBtn">HOME</button>
+    <button class="uiBtn" id="mapBtn">MAP</button>
+  </div>
+  <div id="help"><div id="helpCard" class="glass"><h2>Virtual Home Controls</h2><div class="helpLine"><span class="kbd">W A S D</span> move on desktop</div><div class="helpLine"><span class="kbd">Mouse</span> look around · click to lock camera</div><div class="helpLine"><span class="kbd">E</span> interact with a nearby door</div><div class="helpLine"><span class="kbd">1–9</span> switch floors</div><div class="helpLine">Mobile: left joystick moves · right pad looks · INTERACT opens nearby doors / focuses rooms.</div><br><button class="uiBtn" id="closeHelp">CLOSE</button></div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+const design = __LAYOUT_JSON__;
+const exterior = __EXTERIOR_JSON__;
+const interior = __INTERIOR_JSON__;
+const name = __LAYOUT_NAME_JSON__;
+
+const EXT = {
+  Modern:{wall:'#45494d',trim:'#e5ded3',roof:'#17191c',accent:'#8e9aa3',ground:'#252729',land:'#4a504a'},
+  Villa:{wall:'#cbb99b',trim:'#f4e8d5',roof:'#49392c',accent:'#876f55',ground:'#37312b',land:'#53624f'},
+  Classic:{wall:'#d4c2a8',trim:'#f1e5d0',roof:'#2d2520',accent:'#9d7650',ground:'#37302a',land:'#59604f'},
+  Minimal:{wall:'#dadada',trim:'#ffffff',roof:'#202020',accent:'#8a8f93',ground:'#292929',land:'#515653'}
+};
+const INT = {
+  Luxury:{floor:'#8b6040',wood:'#5e402d',soft:'#d6c0a9',metal:'#b5a083',wall:'#efe9df',light:0xffd3a0},
+  Minimal:{floor:'#cfc8bc',wood:'#aaa398',soft:'#e9e6e0',metal:'#9a9a95',wall:'#f0efeb',light:0xf3f0df},
+  Contemporary:{floor:'#77736e',wood:'#383838',soft:'#a49e96',metal:'#aeb3b5',wall:'#e1ded9',light:0xffd8ad},
+  Traditional:{floor:'#8e6748',wood:'#563924',soft:'#c4a77e',metal:'#8f7555',wall:'#e4d8c5',light:0xffcf9c}
+};
+const ext = EXT[exterior] || EXT.Classic;
+const int = INT[interior] || INT.Luxury;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#14181b');
+scene.fog = new THREE.Fog('#14181b',35,95);
+
+const camera = new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,140);
+camera.rotation.order='YXZ';
+
+const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight,false);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xfff7e8,0x22272a,1.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffead0,1.5); sun.position.set(-25,40,25); scene.add(sun);
+
+const mats={
+  wall:new THREE.MeshLambertMaterial({color:ext.wall}), trim:new THREE.MeshLambertMaterial({color:ext.trim}), roof:new THREE.MeshLambertMaterial({color:ext.roof}),
+  floor:new THREE.MeshLambertMaterial({color:int.floor}), wallIn:new THREE.MeshLambertMaterial({color:int.wall}), wood:new THREE.MeshLambertMaterial({color:int.wood}),
+  soft:new THREE.MeshLambertMaterial({color:int.soft}), metal:new THREE.MeshLambertMaterial({color:int.metal}), dark:new THREE.MeshLambertMaterial({color:'#202020'}),
+  glass:new THREE.MeshLambertMaterial({color:'#9eb4bd',transparent:true,opacity:.32}), ground:new THREE.MeshLambertMaterial({color:ext.ground}), land:new THREE.MeshLambertMaterial({color:ext.land}),
+  white:new THREE.MeshLambertMaterial({color:'#f5f3ed'}), green:new THREE.MeshLambertMaterial({color:'#3f5b3f'}), flower:new THREE.MeshLambertMaterial({color:ext.accent})
+};
+const cache={};
+function geo(w,h,d){const k=[w,h,d].map(v=>v.toFixed(3)).join('|');return cache[k]||(cache[k]=new THREE.BoxGeometry(w,h,d));}
+function box(w,h,d,x,y,z,mat,group=scene){const m=new THREE.Mesh(geo(w,h,d),mat);m.position.set(x,y,z);group.add(m);return m;}
+function cyl(r,h,x,y,z,mat,group=scene,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),mat);m.position.set(x,y,z);group.add(m);return m;}
+function sphere(r,x,y,z,mat,group=scene){const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),mat);m.position.set(x,y,z);group.add(m);return m;}
+function textSprite(txt,color='#ffffff',size=64){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.font='700 '+size+'px Arial';x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4.2,1.05,1);return s;}
+
+const plotW=Math.max(10,Number(design.plotWidth||40));
+const plotD=Math.max(10,Number(design.plotLength||60));
+const FLOORS=Math.max(1,Number(design.floors||1));
+const SCALE=Math.min(0.62,38/Math.max(plotW,plotD));
+const W=plotW*SCALE,D=plotD*SCALE;
+const FLOOR_H=3.15;
+const WALL_H=FLOOR_H;
+const WALL_T=.13;
+const EAVE=.18;
+const player={height:1.68,radius:.28,speed:4.5};
+
+const floorGroups=[]; const wallSegments=[]; const doors=[]; const roomMeshes=[]; const interactive=[];
+for(let f=0;f<FLOORS;f++){const g=new THREE.Group();g.userData.floor=f;scene.add(g);floorGroups.push(g);}
+
+function worldRect(r){return {x:(r.x+r.width/2)*W-W/2,z:(r.y+r.height/2)*D-D/2,w:Math.max(.5,r.width*W),d:Math.max(.5,r.height*D)};}
+function floorY(f){return f*FLOOR_H;}
+function roomBounds(r){const b=worldRect(r);return {left:b.x-b.w/2,right:b.x+b.w/2,top:b.z-b.d/2,bottom:b.z+b.d/2,width:b.w,depth:b.d,cx:b.x,cz:b.z};}
+function roomAtFloor(name,f){return (design.rooms||[]).find(r=>r.floor===f && String(r.name).toLowerCase()===String(name).toLowerCase());}
+function addWall(x1,z1,x2,z2,y,mat,collision=true){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);if(len<.04)return;const m=box(len,WALL_H,WALL_T,(x1+x2)/2,y+WALL_H/2,(z1+z2)/2,mat);m.rotation.y=-Math.atan2(dz,dx);if(collision)wallSegments.push({x1,z1,x2,z2,floor:Math.round(y/FLOOR_H)});return m;}
+function addWallWithDoor(x1,z1,x2,z2,y,dc,width=1.0,mat=mats.wall){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);if(len<.04)return;const ux=dx/len,uz=dz/len;const a=Math.max(.05,dc-width/2),b=Math.min(len-.05,dc+width/2);if(a>.05)addWall(x1,z1,x1+ux*a,z1+uz*a,y,mat,true);if(len-b>.05)addWall(x1+ux*b,z1+uz*b,x2,z2,y,mat,true);const cx=x1+ux*dc,cz=z1+uz*dc;const dg=new THREE.Group();dg.position.y=y;floorGroups[Math.round(y/FLOOR_H)].add(dg);const panel=box(width-.1,2.25,.055,cx,1.12,cz,mats.wood,dg);panel.rotation.y=-Math.atan2(dz,dx);const frame=mat;const ang=-Math.atan2(dz,dx);const s1=box(.09,2.35,.18,cx-ux*width/2,1.17,cz-uz*width/2,frame,dg);const s2=box(.09,2.35,.18,cx+ux*width/2,1.17,cz+uz*width/2,frame,dg);const top=box(width,.09,.18,cx,2.34,cz,frame,dg);s1.rotation.y=s2.rotation.y=top.rotation.y=ang;doors.push({floor:Math.round(y/FLOOR_H),x:cx,z:cz,width,mesh:dg,open:false,external:false,centerX:cx,centerZ:cz,ux,uz,hinge:cx-ux*width/2,hingeZ:cz-uz*width/2,panel});}
+function edgeKey(a,b){const p1=a.x.toFixed(3)+','+a.z.toFixed(3),p2=b.x.toFixed(3)+','+b.z.toFixed(3);return p1<p2?p1+'|'+p2:p2+'|'+p1;}
+function buildFloor(f){
+  const rooms=(design.rooms||[]).filter(r=>r.floor===f && !['parking','sitout'].includes(String(r.type).toLowerCase()));
+  const g=floorGroups[f]; const y=floorY(f);
+  const edgeMap=new Map();
+  for(const r of rooms){const b=roomBounds(r);const edges=[{a:{x:b.left,z:b.top},b:{x:b.right,z:b.top},side:'TOP'},{a:{x:b.right,z:b.top},b:{x:b.right,z:b.bottom},side:'RIGHT'},{a:{x:b.right,z:b.bottom},b:{x:b.left,z:b.bottom},side:'BOTTOM'},{a:{x:b.left,z:b.bottom},b:{x:b.left,z:b.top},side:'LEFT'}];
+    const rm=box(b.width,.07,b.depth,b.cx,y+.04,b.cz,mats.floor,g);rm.userData.room=r;roomMeshes.push(rm);
+    const label=textSprite(r.name.toUpperCase(), '#ffffff',52);label.position.set(b.cx,y+2.75,b.cz);label.material.opacity=.0;g.add(label);
+    for(const e of edges){const k=edgeKey(e.a,e.b);if(!edgeMap.has(k))edgeMap.set(k,{...e,rooms:[r]});else edgeMap.get(k).rooms.push(r);}
+  }
+  for(const e of edgeMap.values()){
+    const len=Math.hypot(e.b.x-e.a.x,e.b.z-e.a.z);
+    if(e.rooms.length>=2){
+      addWallWithDoor(e.a.x,e.a.z,e.b.x,e.b.z,y,len/2,Math.min(1.05,len*.35));
+    }else{
+      let main=false;
+      if(f===0 && e.side==='BOTTOM'){
+        const r=e.rooms[0]; const b=roomBounds(r); if(String(r.type).toLowerCase().includes('foyer')) main=true;
+      }
+      if(main)addWallWithDoor(e.a.x,e.a.z,e.b.x,e.b.z,y,len/2,1.45);
+      else addWall(e.a.x,e.a.z,e.b.x,e.b.z,y,mats.wall,true);
+    }
+  }
+  // Explicit generated doors improve semantics. They are placed as visual cues when the room edge exists.
+  for(const d of (design.doors||[])){
+    const r=roomAtFloor(d.fromRoom,f)||roomAtFloor(d.toRoom,f); if(!r)continue;
+    const b=roomBounds(r); let x=b.cx,z=b.cz, width=Math.max(.7,Number(d.width||.06)*W);
+    if(d.side==='BOTTOM'){x=d.x*W-W/2;z=b.bottom+.01}else if(d.side==='TOP'){x=d.x*W-W/2;z=b.top-.01}else if(d.side==='LEFT'){x=b.left-.01;z=d.y*D-D/2}else if(d.side==='RIGHT'){x=b.right+.01;z=d.y*D-D/2}
+    // Only add a compact trim marker; structural openings are generated above.
+    if(d.type==='MAIN') {const m=box(width,2.35,.08,x,y+1.17,z,mats.trim,g);m.userData.mainDoor=true;}
+  }
+  // Furniture is room-aware and floor-aware.
+  for(const r of rooms) furnish(r,f);
+  // ceiling plane kept lightweight; roof only on top floor.
+  if(f<FLOORS-1) box(W+.3,.12,D+.3,0,y+WALL_H,0,mats.roof,g);
+}
+function furnish(r,f){
+  const b=roomBounds(r),g=floorGroups[f],y=floorY(f);const t=String(r.type||'').toLowerCase();
+  if(t.includes('bed')) bedroom(b,g,y,r);
+  else if(t.includes('living')||t.includes('lounge')||t.includes('family')) living(b,g,y);
+  else if(t.includes('dining')) dining(b,g,y);
+  else if(t.includes('kitchen')) kitchen(b,g,y);
+  else if(t.includes('bath')) bathroom(b,g,y);
+  else if(t.includes('stair')) staircase(b,g,y,f);
+  else if(t.includes('foyer')) foyer(b,g,y);
+  else if(t.includes('passage')) runner(b,g,y);
+}
+function rug(b,g,y,w,d){box(Math.min(w,b.width*.78),.025,Math.min(d,b.depth*.68),b.cx,y+.075,b.cz,mats.soft,g);}
+function table(b,g,y,w,d,h=.75){box(w,.11,d,b.cx,y+h,b.cz,mats.wood,g);for(const sx of [-1,1])for(const sz of [-1,1])box(.09,h,.09,b.cx+sx*w*.42,y+h/2,b.cz+sz*d*.38,mats.dark,g);}
+function sofa(b,g,y){const w=Math.min(b.width*.68,3.8),d=.82;box(w,.58,d,b.cx,y+.38,b.cz+b.depth*.22,mats.soft,g);box(w,.72,.14,b.cx,y+.82,b.cz+b.depth*.22+d/2-.05,mats.wood,g);box(.18,.62,d,b.cx-w/2+.1,y+.48,b.cz+b.depth*.22,mats.wood,g);box(.18,.62,d,b.cx+w/2-.1,y+.48,b.cz+b.depth*.22,mats.wood,g);}
+function living(b,g,y){rug(b,g,y,3.8,2.5);sofa(b,g,y);table(b,g,y,1.7,1.0,.48);box(Math.min(3.2,b.width*.5),1.25,.10,b.cx,y+1.45,b.top+.12,mats.dark,g);box(Math.min(3.6,b.width*.55),.25,.55,b.cx,y+.13,b.top+.5,mats.wood,g);plant(b.cx+b.width*.35,y,b.cz-b.depth*.32,g);}
+function bedroom(b,g,y,r){rug(b,g,y,Math.min(3.2,b.width*.72),Math.min(3,b.depth*.5));const bw=Math.min(2.8,b.width*.58),bd=Math.min(3.0,b.depth*.45);box(bw,.42,bd,b.cx,y+.24,b.cz,mats.wood,g);box(bw-.12,.15,bd*.72,b.cx,y+.52,b.cz+.08,mats.soft,g);box(bw*.42,.1,.5,b.cx-bw*.2,y+.68,b.cz-bd*.30,mats.white,g);box(bw*.42,.1,.5,b.cx+bw*.2,y+.68,b.cz-bd*.30,mats.white,g);box(.65,1.7,.42,b.right-.38,y+.85,b.top+.55,mats.wood,g);box(.25,.42,.25,b.left+.45,y+.48,b.top+.55,mats.wood,g);box(.25,.42,.25,b.right-.45,y+.48,b.top+.55,mats.wood,g);}
+function dining(b,g,y){rug(b,g,y,3.6,2.5);table(b,g,y,2.8,1.35,.78);for(let i=0;i<4;i++){const sx=i%2?-1:1,sz=i<2?-1:1;box(.5,.42,.5,b.cx+sx*1.65,y+.26,b.cz+sz*.72,mats.soft,g);}}
+function kitchen(b,g,y){const dep=.55;box(b.width*.8,.88,dep,b.cx,y+.44,b.top+.5,mats.wood,g);box(b.width*.82,.08,dep+.04,b.cx,y+.92,b.top+.5,mats.metal,g);const island=Math.min(2.6,b.width*.48);box(island,.88,.8,b.cx,y+.44,b.cz+.05,mats.wood,g);box(island+.04,.08,.84,b.cx,y+.92,b.cz+.05,mats.metal,g);box(.55,.65,.5,b.right-.55,y+.34,b.top+.5,mats.dark,g);box(.65,.05,.7,b.left+.55,y+.95,b.top+.5,mats.white,g);}
+function bathroom(b,g,y){box(Math.min(.95,b.width*.5),.08,.45,b.cx-.3,y+.78,b.top+.45,mats.white,g);box(.55,.75,.45,b.cx-.3,y+.4,b.top+.45,mats.wood,g);cyl(.32,.5,b.cx+.45,y+.25,b.top+.5,mats.white,g);box(Math.min(1.05,b.width*.55),.04,Math.min(1.05,b.depth*.35),b.cx,y+.05,b.bottom-.45,mats.glass,g);}
+function staircase(b,g,y,f){const steps=10;const run=Math.max(.9,b.depth*.72);const sw=Math.min(2.3,b.width*.62);for(let i=0;i<steps;i++){const z=b.top+.2+i*(run/steps);box(sw,.16+i*.11,run/steps,b.cx,y+.08+i*.055,z,mats.wood,g);}box(sw+.16,.08,.12,b.cx,y+1.2,b.top+.25,mats.metal,g);}
+function foyer(b,g,y){rug(b,g,y,2.1,1.5);box(1.2,.8,.45,b.cx,y+.4,b.cz,mats.wood,g);sphere(.16,b.cx,y+1.0,b.cz,mats.flower,g);}
+function runner(b,g,y){box(Math.min(1.2,b.width*.28),.02,b.depth*.8,b.cx,y+.075,b.cz,mats.soft,g);}
+function plant(x,y,z,g){cyl(.18,.32,x,y+.16,z,mats.wood,g);cyl(.04,.75,x,y+.7,z,mats.green,g);for(let i=0;i<5;i++){const a=i*1.25;sphere(.14,x+Math.cos(a)*.18,y+.9,z+Math.sin(a)*.18,mats.green,g);}}
+
+for(let f=0;f<FLOORS;f++)buildFloor(f);
+
+// Generated window system. The layout engine supplies the exact room/side;
+// this renderer turns those openings into real glass + trim elements.
+function buildWindows(){
+  for(const w of (design.windows||[])){
+    const r=(design.rooms||[]).find(x=>String(x.name).toLowerCase()===String(w.roomName||'').toLowerCase());
+    if(!r)continue;
+    const f=r.floor, b=roomBounds(r), g=floorGroups[f], y=floorY(f)+1.55;
+    const width=Math.max(.45,Number(w.width||.08)*W), height=Math.max(.55,Number(w.height||.10)*D*.35);
+    let x=b.cx,z=b.cz,rot=0;
+    const side=String(w.side||'').toUpperCase();
+    if(side==='TOP'){z=b.top-.025; x=(Number(w.x)||r.x+r.width/2)*W-W/2; rot=0;}
+    else if(side==='BOTTOM'){z=b.bottom+.025; x=(Number(w.x)||r.x+r.width/2)*W-W/2; rot=0;}
+    else if(side==='LEFT'){x=b.left-.025; z=(Number(w.y)||r.y+r.height/2)*D-D/2; rot=Math.PI/2;}
+    else if(side==='RIGHT'){x=b.right+.025; z=(Number(w.y)||r.y+r.height/2)*D-D/2; rot=Math.PI/2;}
+    else continue;
+    const frameW=width+.12;
+    const pane=box(width,height,.055,x,y,z,mats.glass,g);pane.rotation.y=rot;
+    const f1=box(.06,height+.10,.12,x-width/2-.03,y,z,mats.trim,g);const f2=box(.06,height+.10,.12,x+width/2+.03,y,z,mats.trim,g);
+    if(rot===Math.PI/2){f1.rotation.y=f2.rotation.y=Math.PI/2;}
+    const top=box(frameW,.06,.12,x,y+height/2+.03,z,mats.trim,g);const bot=box(frameW,.06,.12,x,y-height/2-.03,z,mats.trim,g);
+    top.rotation.y=bot.rotation.y=rot;
+  }
+}
+buildWindows();
+
+// Site, driveway and landscaping.
+box(Math.max(W+24,45),.12,Math.max(D+24,55),0,-.08,0,mats.land);
+box(W+10,.08,D+10,0,.0,0,mats.ground);
+box(Math.min(3.5,W*.18),.05,Math.min(14,D*.25),0,.05,D/2+7,mats.trim);
+for(let i=0;i<8;i++){const x=-W/2-2+(i%4)*2.0,z=-D/2-4+Math.floor(i/4)*3.2;tree(x,z);}
+for(let i=0;i<8;i++){const x=W/2+2-(i%4)*2.0,z=D/2+3-Math.floor(i/4)*3.2;tree(x,z);}
+function tree(x,z){cyl(.18,1.5,x,.75,z,mats.wood);sphere(.75,x,1.65,z,mats.green);sphere(.45,x+.25,2.1,z-.1,mats.green);}
+
+// Exterior facade cues on front elevation and entrance porch.
+const topY=(FLOORS-1)*FLOOR_H;
+box(W+.5,.16,D+.5,0,topY+WALL_H+.08,0,mats.roof);
+box(3.2,.18,1.7,0,.12,D/2+.9,mats.trim);
+for(let f=0;f<FLOORS;f++){const y=floorY(f);for(const side of [-1,1]){for(const k of [-.32,.32]){box(.08,1.15,.06,side*(W*.27),y+1.45,D/2+.08+k,mats.glass);}}}
+
+// Decorative ceiling lights in rooms.
+for(let f=0;f<FLOORS;f++){for(const r of (design.rooms||[]).filter(x=>x.floor===f&&!['parking','sitout'].includes(String(x.type).toLowerCase()))){const b=roomBounds(r);const light=new THREE.PointLight(int.light,1.05,8);light.position.set(b.cx,floorY(f)+2.75,b.cz);floorGroups[f].add(light);box(.12,.08,.12,b.cx,floorY(f)+2.93,b.cz,mats.trim,floorGroups[f]);}}
+
+// Room discovery / interaction.
+function nearestRoom(){let best=null,bd=999;for(const r of (design.rooms||[]).filter(x=>x.floor===currentFloor)){const b=roomBounds(r);const d=Math.hypot(camera.position.x-b.cx,camera.position.z-b.cz);if(d<bd){bd=d;best={r,b,d};}}return best&&best.d<4?best:null;}
+function nearestDoor(){let best=null,bd=999;for(const d of doors.filter(x=>x.floor===currentFloor)){const dd=Math.hypot(camera.position.x-d.x,camera.position.z-d.z);if(dd<bd){bd=dd;best={d,dd};}}return best&&best.dd<2.4?best:null;}
+function showRoom(){const n=nearestRoom();const card=document.getElementById('roomCard');if(!n){card.style.display='none';return;}card.style.display='block';document.getElementById('roomTitle').textContent=n.r.name;document.getElementById('roomInfo').textContent=(String(n.r.type||'Room').toUpperCase())+' · '+(n.r.width*plotW).toFixed(1)+' × '+(n.r.height*plotD).toFixed(1)+' ft · Floor '+(currentFloor+1);}
+
+let currentFloor=0;let targetFloor=0;
+function floorLabel(f){return f===0?'GROUND':f===1?'FIRST':f===2?'SECOND':f===3?'THIRD':f===4?'FOURTH':(f+1)+'TH';}
+function setFloor(f,teleport=true){f=Math.max(0,Math.min(FLOORS-1,f));currentFloor=f;for(let i=0;i<FLOORS;i++)floorGroups[i].visible=i===f||i===f+1;document.querySelectorAll('.floorBtn').forEach((b,i)=>b.classList.toggle('active',i===f));if(teleport){const r=(design.rooms||[]).find(x=>x.floor===f&&!['parking','sitout','bathroom'].includes(String(x.type).toLowerCase()));if(r){const b=roomBounds(r);camera.position.set(b.cx, floorY(f)+player.height, b.cz+Math.min(1.2,b.depth*.25));targetYaw=Math.PI;camera.position.y=floorY(f)+player.height;}else{camera.position.y=floorY(f)+player.height;}}toast(floorLabel(f)+' FLOOR');}
+function makeFloorUI(){const p=document.getElementById('floorPanel');for(let i=0;i<FLOORS;i++){const b=document.createElement('button');b.className='floorBtn';b.textContent=(i+1);b.title=floorLabel(i)+' FLOOR';b.onclick=()=>setFloor(i,true);p.appendChild(b);}}
+makeFloorUI();
+
+document.getElementById('name').textContent=name||'Dream Home';document.getElementById('meta').textContent=`${exterior} · ${interior} · ${plotW}×${plotD} ft · ${FLOORS} floor${FLOORS>1?'s':''}`;
+
+// Player and controls.
+let moveX=0,moveY=0,targetMoveX=0,targetMoveY=0,yaw=0,pitch=-.03,targetYaw=0,targetPitch=-.03;let keys={};
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick'),lookPad=document.getElementById('lookPad');let joyId=null,lookId=null,lastLX=0,lastLY=0;
+function joy(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const rr=39,d=Math.hypot(dx,dy);if(d>rr){dx=dx/d*rr;dy=dy/d*rr;}targetMoveX=dx/rr;targetMoveY=dy/rr;stick.style.transform=`translate(${dx}px,${dy}px)`;}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);joy(e);});joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();joy(e);}});joystick.addEventListener('pointerup',()=>{joyId=null;targetMoveX=targetMoveY=0;stick.style.transform='translate(0,0)'});joystick.addEventListener('pointercancel',()=>{joyId=null;targetMoveX=targetMoveY=0;stick.style.transform='translate(0,0)'});
+lookPad.addEventListener('pointerdown',e=>{e.preventDefault();lookId=e.pointerId;lookPad.setPointerCapture(e.pointerId);lastLX=e.clientX;lastLY=e.clientY;});lookPad.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;e.preventDefault();const dx=e.clientX-lastLX,dy=e.clientY-lastLY;targetYaw-=dx*.006;targetPitch-=dy*.004;targetPitch=Math.max(-1.15,Math.min(1.15,targetPitch));lastLX=e.clientX;lastLY=e.clientY;});lookPad.addEventListener('pointerup',()=>lookId=null);lookPad.addEventListener('pointercancel',()=>lookId=null);
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(/^\d$/.test(e.key)){const n=Number(e.key)-1;if(n<FLOORS)setFloor(n,true);}if(e.key.toLowerCase()==='e')interact();});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let locked=false;renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches){renderer.domElement.requestPointerLock?.();locked=true;}});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){targetYaw-=e.movementX*.0028;targetPitch-=e.movementY*.002;targetPitch=Math.max(-1.15,Math.min(1.15,targetPitch));}});
+function collides(x,z){for(const s of wallSegments){if(s.floor!==currentFloor)continue;const d=segDist(x,z,s.x1,s.z1,s.x2,s.z2);if(d<player.radius)return true;}return false;}
+function segDist(px,pz,x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,l=dx*dx+dz*dz;if(!l)return Math.hypot(px-x1,pz-z1);let t=((px-x1)*dx+(pz-z1)*dz)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),pz-(z1+t*dz));}
+function tryMove(nx,nz){if(!collides(nx,camera.position.z))camera.position.x=nx;if(!collides(camera.position.x,nz))camera.position.z=nz;}
+function interact(){const d=nearestDoor();if(d){d.d.open=!d.d.open;const panel=d.d.panel;panel.rotation.y=d.d.open?Math.PI/2:0;toast(d.d.open?'Door opened':'Door closed');return;}const r=nearestRoom();if(r){document.getElementById('roomCard').style.display='block';toast(r.r.name);return;}toast('Nothing to interact with here');}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1500);}
+
+document.getElementById('doorBtn').onclick=interact;document.getElementById('homeBtn').onclick=()=>setFloor(0,true);document.getElementById('mapBtn').onclick=()=>{const n=nearestRoom();if(n)toast('You are near '+n.r.name);else toast(floorLabel(currentFloor)+' FLOOR');};document.getElementById('helpBtn').onclick=()=>document.getElementById('help').classList.add('open');document.getElementById('closeHelp').onclick=()=>document.getElementById('help').classList.remove('open');document.getElementById('exitBtn').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();if(window.AndroidBridge&&AndroidBridge.exitWalkthrough)AndroidBridge.exitWalkthrough();else history.back();};
+
+// Start outside the front entrance for a true arrival experience.
+camera.position.set(0,player.height,D/2+6);targetYaw=Math.PI;setFloor(0,false);
+
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min(.033,(now-last)/1000);last=now;let tx=targetMoveX,ty=targetMoveY;if(keys.w)ty=-1;if(keys.s)ty=1;if(keys.a)tx=-1;if(keys.d)tx=1;const moving=Math.abs(tx)+Math.abs(ty)>.01;const blend=1-Math.exp(-(moving?14:20)*dt);moveX+=(tx-moveX)*blend;moveY+=(ty-moveY)*blend;const lb=1-Math.exp(-18*dt);yaw+=(targetYaw-yaw)*lb;pitch+=(targetPitch-pitch)*lb;const f=-moveY,s=moveX,len=Math.hypot(f,s)||1,spd=player.speed*dt*(keys.shift?1.35:1);const sin=Math.sin(yaw),cos=Math.cos(yaw);tryMove(camera.position.x+(-sin*(f/len)+cos*(s/len))*spd,camera.position.z+(-cos*(f/len)-sin*(s/len))*spd);camera.position.x=Math.max(-W/2-10,Math.min(W/2+10,camera.position.x));camera.position.z=Math.max(-D/2-10,Math.min(D/2+12,camera.position.z));camera.position.y=floorY(currentFloor)+player.height;camera.rotation.y=yaw;camera.rotation.x=pitch;showRoom();renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));});
+</script>
+</body></html>

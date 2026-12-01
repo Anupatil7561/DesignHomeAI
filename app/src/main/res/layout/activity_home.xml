@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050505">
+
+    <!-- Background -->
+    <ImageView
+        android:id="@+id/homeBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/splash_background"
+        android:scaleType="centerCrop"
+        android:contentDescription="@null" />
+
+    <!-- Overall dark overlay -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#55000000" />
+
+    <!-- Bottom cinematic darkness -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/home_bottom_gradient" />
+
+    <!-- Content -->
+    <LinearLayout
+        android:id="@+id/homeContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="26dp"
+        android:paddingBottom="32dp">
+
+        <!-- Brand -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="DESIGN HOME · AI"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:letterSpacing="0.08"
+            android:fontFamily="sans"
+            android:textStyle="bold" />
+
+        <!-- Spacer -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Main text -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ARCHITECTURE · AI · 3D"
+                android:textColor="#E2D5C4"
+                android:textSize="11sp"
+                android:letterSpacing="0.16"
+                android:fontFamily="sans"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="See Your Dream&#10;Home Before It’s&#10;Built"
+                android:textColor="#FFFFFF"
+                android:textSize="42sp"
+                android:lineSpacingExtra="0dp"
+                android:fontFamily="sans"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="Upload your plot, share a few details, and let&#10;our AI architect generate floor plans, exteriors,&#10;and a walkable 3D experience — in seconds."
+                android:textColor="#D0D0D0"
+                android:textSize="15sp"
+                android:lineSpacingExtra="3dp"
+                android:fontFamily="sans"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/startDesigningButton"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/primary_button"
+                android:gravity="center"
+                android:text="Start Designing"
+                android:textColor="#050505"
+                android:textSize="16sp"
+                android:fontFamily="sans"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>
